@@ -12,6 +12,7 @@ import unicodedata
 from typing import Any
 
 CHARTER_URL = "https://carselect.touring.be/kwaliteitscharter/"
+MAX_REMARKS = 6000
 CHARTER_NOTE = "Touring CarSelect quality charter: every car has at least 1 year of legal warranty"
 
 
@@ -152,12 +153,34 @@ def equipment(v: dict[str, Any]) -> dict[str, list[str]]:
     return out
 
 
+# A negation shortly before the item: "geen trekhaak", "sans pompe à chaleur", "no tow bar".
+_NEGATION = re.compile(r"\b(geen|zonder|niet|sans|pas\s+de|no|not|without|kein\w*|ohne)\b[^.;|\n]{0,15}$", re.I)
+
+
+def _snippet(line: str, start: int, end: int, width: int = 80) -> str:
+    a, b = max(0, start - width), min(len(line), end + width)
+    return ("…" if a else "") + line[a:b].strip() + ("…" if b < len(line) else "")
+
+
 def equipment_flags(sources: list[tuple[str, str]]) -> dict[str, Any]:
-    """`sources` are (source, line) pairs. True when a line mentions the item, else None ("not listed")."""
+    """`sources` are (source, line) pairs.
+
+    A flag is True when a line mentions the item, False when the only mentions are
+    negated ("geen trekhaak"), and None when nothing mentions it ("not listed").
+    """
     out: dict[str, Any] = {}
     for name, rx in FLAGS.items():
-        hits = [{"source": src, "text": line[:200]} for src, line in sources if rx.search(line)]
-        out[name] = True if hits else None
+        hits = []
+        for src, line in sources:
+            m = rx.search(line)
+            if m:
+                negated = bool(_NEGATION.search(line[: m.start()]))
+                hits.append({"source": src, "text": _snippet(line, m.start(), m.end()), "negated": negated})
+        hits.sort(key=lambda h: h["negated"])
+        if any(not h["negated"] for h in hits):
+            out[name] = True
+        else:
+            out[name] = False if hits else None
         out[f"{name}_evidence"] = hits[:5]
     return out
 
@@ -180,6 +203,10 @@ def detail(v: dict[str, Any], site_url: str) -> dict[str, Any]:
     sources = [("option", item) for items in eq.values() for item in items]
     if base["version"]:
         sources.append(("title", base["version"]))
+    remarks = text(v.get("Remarks"))
+    sources += [("remarks", line) for line in remarks.splitlines()]
+    if len(remarks) > MAX_REMARKS:
+        remarks = remarks[:MAX_REMARKS] + " …"
     base.update(
         {
             "vin": _str(v.get("ChassisNumber")),
@@ -200,6 +227,7 @@ def detail(v: dict[str, Any], site_url: str) -> dict[str, Any]:
             "warranty": warranty(v),
             "equipment": eq,
             **equipment_flags(sources),
+            "remarks": remarks or None,
             "images": [u for u in (v.get("ImageUrls") or [])[:6] if isinstance(u, str)],
         }
     )
