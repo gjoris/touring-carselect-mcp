@@ -158,6 +158,11 @@ def not_in(ctx, vid):
     assert vid not in [c["id"] for c in ctx["result"]["cars"]]
 
 
+@then(parsers.parse("car {vid:d} is in the results at {km:f} km"))
+def is_in_at(ctx, vid, km):
+    assert {c["id"]: c["distance_km"] for c in ctx["result"]["cars"]}[vid] == km
+
+
 @then(parsers.parse('the API was asked for fuel ids "{ids}"'))
 def asked_fuel(api, ids):
     assert _filters(api)[0]["FuelTypeIds"] == ids.split(",")

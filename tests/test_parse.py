@@ -92,3 +92,14 @@ def test_detail_without_title():
     v = dict(detail_vehicle(1664726), Description=None, IsAccidentFree=None, AvailableForTestDrive=None)
     d = parse.detail(v, SITE)
     assert d["version"] is None and d["accident_free"] is None and d["test_drive"] is None
+
+
+def test_dealer_with_postcode_and_town_swapped():
+    d = parse.dealer({"BranchAddressZip": "Brussel", "BranchAddressTown": "1000"})
+    assert (d["postcode"], d["city"]) == ("1000", "Brussel")
+
+
+def test_dealer_postcode_with_spaces_and_no_postcode_at_all():
+    assert parse.dealer({"BranchAddressZip": "8200 ", "BranchAddressTown": "Brugge"})["postcode"] == "8200"
+    d = parse.dealer({"BranchAddressZip": None, "BranchAddressTown": "Mechelen"})
+    assert (d["postcode"], d["city"]) == (None, "Mechelen")
