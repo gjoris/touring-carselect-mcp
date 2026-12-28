@@ -229,3 +229,25 @@ def flag_unknown(ctx, flag):
 def dealer(ctx, name, pc, city, phone):
     d = ctx["car"]["dealer"]
     assert (d["name"], d["postcode"], d["city"], d["phone"]) == (name, pc, city, phone)
+
+
+@given(parsers.parse('car {vid:d} has the remark "{remark}"'))
+def has_remark(api, vid, remark):
+    api.details[vid]["Remarks"] = remark
+
+
+@given(parsers.parse("car {vid:d} has no options"))
+def no_options(api, vid):
+    api.details[vid]["Options"] = []
+
+
+@then("the remarks are returned as plain text")
+def remarks_text(ctx):
+    r = ctx["car"]["remarks"]
+    assert r and "<li>" not in r and "Pompe à chaleur" in r
+
+
+@then(parsers.parse('the "{flag}" flag is false'))
+def flag_false(ctx, flag):
+    assert ctx["car"][flag] is False
+    assert all(e["negated"] for e in ctx["car"][f"{flag}_evidence"])

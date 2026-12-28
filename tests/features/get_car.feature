@@ -43,3 +43,14 @@ Feature: Car details
     Given the API answers HTTP 500
     When I ask for car "1664726" expecting an error
     Then the error mentions "HTTP 500"
+
+  Scenario: A heat pump only mentioned in the dealer remarks counts
+    When I ask for car "1670217"
+    Then the "heat_pump" flag is true from a "remarks"
+    And the remarks are returned as plain text
+
+  Scenario: An explicit "geen" makes a flag false
+    Given car 1664726 has the remark "Geen trekhaak, wel winterbanden"
+    And car 1664726 has no options
+    When I ask for car "1664726"
+    Then the "tow_hitch" flag is false

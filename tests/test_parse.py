@@ -103,3 +103,23 @@ def test_dealer_postcode_with_spaces_and_no_postcode_at_all():
     assert parse.dealer({"BranchAddressZip": "8200 ", "BranchAddressTown": "Brugge"})["postcode"] == "8200"
     d = parse.dealer({"BranchAddressZip": None, "BranchAddressTown": "Mechelen"})
     assert (d["postcode"], d["city"]) == (None, "Mechelen")
+
+
+def test_negations_and_mixed_evidence():
+    f = parse.equipment_flags([("remarks", "Sans pompe à chaleur"), ("remarks", "no tow bar")])
+    assert f["heat_pump"] is False and f["tow_hitch"] is False
+    f = parse.equipment_flags([("remarks", "zonder warmtepomp"), ("option", "Warmtepomp")])
+    assert f["heat_pump"] is True
+    assert [e["negated"] for e in f["heat_pump_evidence"]] == [False, True]
+
+
+def test_evidence_is_a_snippet_around_the_match():
+    line = "x" * 300 + " warmtepomp " + "y" * 300
+    e = parse.equipment_flags([("remarks", line)])["heat_pump_evidence"][0]
+    assert "warmtepomp" in e["text"] and len(e["text"]) < 200
+
+
+def test_remarks_are_truncated(monkeypatch):
+    monkeypatch.setattr(parse, "MAX_REMARKS", 10)
+    v = dict(detail_vehicle(1664726), Remarks="<p>" + "a" * 50 + "</p>")
+    assert parse.detail(v, SITE)["remarks"] == "a" * 10 + " …"
