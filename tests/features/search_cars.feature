@@ -98,3 +98,8 @@ Feature: Search the Touring CarSelect stock
   Scenario: A dealer with postcode and town swapped still gets a distance
     When I search with fuel "elektrisch", postcode "2800" and radius 50 km
     Then car 1645153 is in the results at 21.5 km
+
+  Scenario: Battery capacity comes from the title when the dealer left the field empty
+    When I search with fuel "elektrisch"
+    Then car 1664726 has 82 kWh from the "title"
+    And car 1662704 has 64 kWh from the "api"

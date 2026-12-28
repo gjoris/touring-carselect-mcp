@@ -54,3 +54,8 @@ Feature: Car details
     And car 1664726 has no options
     When I ask for car "1664726"
     Then the "tow_hitch" flag is false
+
+  Scenario: The battery warranty date is read from the remarks
+    When I ask for car "1670459"
+    Then the battery has 77 kWh from the "title"
+    And the battery warranty runs until "2032-11-29"

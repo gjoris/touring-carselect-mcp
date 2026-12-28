@@ -251,3 +251,22 @@ def remarks_text(ctx):
 def flag_false(ctx, flag):
     assert ctx["car"][flag] is False
     assert all(e["negated"] for e in ctx["car"][f"{flag}_evidence"])
+
+
+@then(parsers.parse('car {vid:d} has {kwh:d} kWh from the "{source}"'))
+def car_kwh(ctx, vid, kwh, source):
+    c = {c["id"]: c for c in ctx["result"]["cars"]}[vid]
+    assert (c["battery_kwh"], c["battery_kwh_source"]) == (kwh, source)
+
+
+@then(parsers.parse('the battery has {kwh:d} kWh from the "{source}"'))
+def battery_kwh(ctx, kwh, source):
+    b = ctx["car"]["battery"]
+    assert (b["kwh"], b["kwh_source"]) == (kwh, source)
+
+
+@then(parsers.parse('the battery warranty runs until "{date}"'))
+def battery_warranty(ctx, date):
+    b = ctx["car"]["battery"]
+    assert b["warranty_until"] == date
+    assert "BATTERIJ" in b["warranty_text"]
