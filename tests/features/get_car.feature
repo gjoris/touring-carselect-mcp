@@ -33,7 +33,12 @@ Feature: Car details
 
   Scenario: A sold car is reported as not found
     When I ask for car "1000001" expecting an error
-    Then the error mentions "probably sold"
+    Then the error mentions "probably sold or reserved"
+
+  Scenario: The sales status comes with its code and a caveat
+    When I ask for car "1664726"
+    Then the sales status is "Te Koop" with code 2
+    And the availability note says to call the dealer
 
   Scenario: Nonsense is refused
     When I ask for car "hello" expecting an error

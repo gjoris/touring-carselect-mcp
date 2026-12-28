@@ -346,3 +346,14 @@ def dealer_in(ctx, city, n, eur):
 def dealer_brands(ctx, city, n, brands):
     d = next(d for d in ctx["dealers"]["dealers"] if d["city"] == city)
     assert (d["cars"], ", ".join(sorted(d["brands"]))) == (n, brands)
+
+
+@then(parsers.parse('the sales status is "{status}" with code {code:d}'))
+def sales_status(ctx, status, code):
+    c = ctx["car"]
+    assert (c["status"], c["sales_status_code"], c["reserved"]) == (status, code, False)
+
+
+@then("the availability note says to call the dealer")
+def availability_note(ctx):
+    assert "call the dealer" in ctx["car"]["availability_note"]
