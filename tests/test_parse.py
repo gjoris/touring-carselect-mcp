@@ -123,3 +123,60 @@ def test_remarks_are_truncated(monkeypatch):
     monkeypatch.setattr(parse, "MAX_REMARKS", 10)
     v = dict(detail_vehicle(1664726), Remarks="<p>" + "a" * 50 + "</p>")
     assert parse.detail(v, SITE)["remarks"] == "a" * 10 + " …"
+
+
+import pytest  # noqa: E402
+
+
+@pytest.mark.parametrize(
+    "line,pct",
+    [
+        ("- Batterie en très bon état (92 % SOH)", 92),
+        ("en beschikt over een batterij met een uitstekende SOH van 92%.", 92),
+        ("santé de la batterie (SOH) : 94 % selon le test intégré Tesla.", 94),
+        ("Moba Batterij State of Health Certificaat met resultaat van 98%", 98),
+        ("Long Range Dual Motor 408pk in zeer goede staat, SOH 91,41%.", 91.41),
+        ("- État de santé de la batterie (SOH) : 92 %", 92),
+        ("- State of Health-batterijrapport bij EV/PHEV", None),
+        ("SOH 15%", None),
+    ],
+)
+def test_state_of_health(line, pct):
+    assert parse.battery({"Remarks": line, "Description": None})["soh_pct"] == pct
+
+
+@pytest.mark.parametrize(
+    "remarks,kwh",
+    [
+        ("🔋 Batterijcapaciteit: 61 kWh", 61),
+        ("- Capacité de la batterie : 93,4 kWh", 93.4),
+        ("Verbruik 15,6 kWh/100 km", None),
+        ("Batterij in topconditie, 1000 kWh geladen", None),
+    ],
+)
+def test_capacity_from_remarks(remarks, kwh):
+    b = parse.battery({"Remarks": remarks, "Description": "Comfort"})
+    assert b["kwh"] == kwh
+    assert b["kwh_source"] == ("remarks" if kwh else None)
+
+
+@pytest.mark.parametrize(
+    "remarks,until",
+    [
+        ("GARANTIE OP BATTERIJ TOT 07/11/2030", "2030-11-07"),
+        ("Garantie batterie Jaguar jusqu'en 10/2029", "2029-10"),
+        ("BMW geeft 8 jaar of 160000km garantie op de batterij!!", None),
+    ],
+)
+def test_battery_warranty(remarks, until):
+    b = parse.battery({"Remarks": remarks})
+    assert b["warranty_until"] == until
+    assert b["warranty_text"]
+
+
+def test_no_battery_data():
+    b = parse.battery({})
+    assert b == {
+        "kwh": None, "kwh_source": None, "kwh_text": None, "soh_pct": None, "soh_text": None,
+        "warranty_until": None, "warranty_text": None, "range_km": None, "charging_kw": None,
+    }
