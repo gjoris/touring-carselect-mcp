@@ -19,3 +19,8 @@ Feature: Dealers near a postcode
   Scenario: Wrong input is refused
     When I list dealers with radius only expecting an error
     Then the error mentions "requires postcode"
+
+  Scenario: A dealer's brands are listed once
+    Given car 1656549 is listed again as 1700004 with 99 km more
+    When I list dealers with fuel "elektrisch"
+    Then the dealer in "Lokeren" has 3 cars of "Nissan, Opel"

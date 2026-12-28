@@ -340,3 +340,9 @@ def first_dealer_city(ctx, city):
 def dealer_in(ctx, city, n, eur):
     d = next(d for d in ctx["dealers"]["dealers"] if d["city"] == city)
     assert (d["cars"], d["cheapest_eur"]) == (n, eur)
+
+
+@then(parsers.parse('the dealer in "{city}" has {n:d} cars of "{brands}"'))
+def dealer_brands(ctx, city, n, brands):
+    d = next(d for d in ctx["dealers"]["dealers"] if d["city"] == city)
+    assert (d["cars"], ", ".join(sorted(d["brands"]))) == (n, brands)
