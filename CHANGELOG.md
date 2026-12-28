@@ -26,3 +26,4 @@ All notable changes are listed here. The format follows
 ### Fixed
 
 - Dealers with postcode and town swapped get a distance again (#3).
+- Duplicates are collapsed when only one listing has a VIN (#19).
