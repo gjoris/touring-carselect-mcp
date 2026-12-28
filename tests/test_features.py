@@ -297,3 +297,46 @@ def also_listed(ctx, vid, other):
     c = {c["id"]: c for c in ctx["result"]["cars"]}[vid]
     assert c["also_listed_as"] == [other]
     assert ctx["result"]["duplicates_collapsed"] == 1
+
+
+# ------------------------------------------------------------- list_dealers
+
+DEALER_ARGS = {
+    'fuel "elektrisch", postcode "2800" and radius 40 km': dict(fuel="elektrisch", postcode="2800", radius_km=40),
+    'fuel "elektrisch"': dict(fuel="elektrisch"),
+    "radius only": dict(radius_km=5),
+}
+
+
+@when(parsers.parse("I list dealers with {what} expecting an error"))
+def dealers_error(ctx, what):
+    with pytest.raises(ValueError) as e:
+        asyncio.run(server.list_dealers(**DEALER_ARGS[what]))
+    ctx["error"] = str(e.value)
+
+
+@when(parsers.re(r"I list dealers with (?P<what>(?!.*expecting an error$).+)"))
+def dealers(ctx, what):
+    ctx["dealers"] = asyncio.run(server.list_dealers(**DEALER_ARGS[what]))
+
+
+@then(parsers.parse("I get {n:d} dealers"))
+def dealer_count(ctx, n):
+    assert ctx["dealers"]["count"] == n, [d["name"] for d in ctx["dealers"]["dealers"]]
+
+
+@then(parsers.parse('the first dealer is "{name}" with {n:d} car at {km:f} km'))
+def first_dealer(ctx, name, n, km):
+    d = ctx["dealers"]["dealers"][0]
+    assert (d["name"], d["cars"], d["distance_km"]) == (name, n, km)
+
+
+@then(parsers.parse('the first dealer is in "{city}"'))
+def first_dealer_city(ctx, city):
+    assert ctx["dealers"]["dealers"][0]["city"] == city
+
+
+@then(parsers.parse('the dealer in "{city}" has {n:d} cars from {eur:d} euro'))
+def dealer_in(ctx, city, n, eur):
+    d = next(d for d in ctx["dealers"]["dealers"] if d["city"] == city)
+    assert (d["cars"], d["cheapest_eur"]) == (n, eur)
