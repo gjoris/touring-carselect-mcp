@@ -270,3 +270,30 @@ def battery_warranty(ctx, date):
     b = ctx["car"]["battery"]
     assert b["warranty_until"] == date
     assert "BATTERIJ" in b["warranty_text"]
+
+
+@given(parsers.parse("car {vid:d} is listed again as {new:d} at another branch"))
+def again_other_branch(api, vid, new):
+    v = next(v for v in api.vehicles if v["Id"] == vid)
+    api.vehicles.append(clone(v, new, BranchId=1, BranchName="Other branch", ChassisNumber=v["ChassisNumber"].lower()))
+
+
+@given(parsers.parse("car {vid:d} is listed again as {new:d} without VIN"))
+def again_no_vin(api, vid, new):
+    v = next(v for v in api.vehicles if v["Id"] == vid)
+    v["ChassisNumber"] = None
+    api.vehicles.append(clone(v, new))
+
+
+@given(parsers.parse("car {vid:d} is listed again as {new:d} with 99 km more"))
+def again_more_km(api, vid, new):
+    v = next(v for v in api.vehicles if v["Id"] == vid)
+    v["ChassisNumber"] = None
+    api.vehicles.append(clone(v, new, Mileage=v["Mileage"] + 99))
+
+
+@then(parsers.parse("car {vid:d} is also listed as {other:d}"))
+def also_listed(ctx, vid, other):
+    c = {c["id"]: c for c in ctx["result"]["cars"]}[vid]
+    assert c["also_listed_as"] == [other]
+    assert ctx["result"]["duplicates_collapsed"] == 1

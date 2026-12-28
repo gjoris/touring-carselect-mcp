@@ -103,3 +103,20 @@ Feature: Search the Touring CarSelect stock
     When I search with fuel "elektrisch"
     Then car 1664726 has 82 kWh from the "title"
     And car 1662704 has 64 kWh from the "api"
+
+  Scenario: A car listed twice with the same VIN is returned once
+    Given car 1664726 is listed again as 1700001 at another branch
+    When I search without filters
+    Then I get 13 cars
+    And car 1664726 is also listed as 1700001
+
+  Scenario: An identical car without VIN at the same dealer is returned once
+    Given car 1667052 is listed again as 1700002 without VIN
+    When I search without filters
+    Then I get 13 cars
+    And car 1667052 is also listed as 1700002
+
+  Scenario: Two similar cars with different km stay apart
+    Given car 1667052 is listed again as 1700003 with 99 km more
+    When I search without filters
+    Then I get 14 cars
