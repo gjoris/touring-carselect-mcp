@@ -180,3 +180,11 @@ def test_no_battery_data():
         "kwh": None, "kwh_source": None, "kwh_text": None, "soh_pct": None, "soh_text": None,
         "warranty_until": None, "warranty_text": None, "range_km": None, "charging_kw": None,
     }
+
+
+def test_first_state_of_health_wins():
+    assert parse.battery({"Remarks": "SOH 92%<br>SOH batterie : 90 %"})["soh_pct"] == 92
+
+
+def test_implausible_capacity_is_skipped_for_the_next_one():
+    assert parse.battery({"Remarks": "Batterij: 400 kWh geladen, capaciteit 64 kWh"})["kwh"] == 64
