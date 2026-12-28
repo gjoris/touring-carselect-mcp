@@ -84,6 +84,9 @@ Filter-{function_code}: {"FuelTypeIds":["3"],"BrandIds":["78"],"PriceTo":"35001"
 - **Distance** is computed locally between postcode centroids. The site's own postal-code filter
   is not used: on 28 Dec 2026 it returned SOCO cars more than 100 km away and missed 24 cars
   within 50 km of a test postcode.
+- **Dealer addresses** are typed in by the dealer. Some have postcode and town swapped
+  (`"Brussel"` / `"1000"`); the 4-digit value is taken from either field, else the town name is
+  looked up.
 - **The stock list's `Options`** belong to other cars (only 2% matched the car's id on
   28 Dec 2026). They are ignored; equipment comes from `get_car`.
 - **Equipment is dealer-entered.** A flag is `true` only when an option or the title mentions
