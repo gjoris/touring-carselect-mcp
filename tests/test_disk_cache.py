@@ -132,3 +132,11 @@ def test_prune_survives_files_that_vanish(tmp_path, monkeypatch):
 
     monkeypatch.setattr(type(d._path("k")), "unlink", boom)
     d.prune(1, time.time())
+
+
+def test_without_disk_cache_answers_stay_in_memory(tmp_path):
+    api = Api()
+    c = client(api, None)
+    run(c.run_data("x"))
+    run(c.run_data("x"))
+    assert api.calls == 1 and c.disk is None
