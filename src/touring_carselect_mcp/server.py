@@ -142,8 +142,7 @@ def _within(value: Any, lo: int | None, hi: int | None) -> bool:
     return (lo is None or value >= lo) and (hi is None or value <= hi)
 
 
-@server.tool(annotations=READ_ONLY)
-async def search_cars(
+async def _find(
     brand: str | None = None,
     model: str | None = None,
     fuel: str | None = None,
@@ -154,23 +153,8 @@ async def search_cars(
     km_max: int | None = None,
     postcode: str | None = None,
     radius_km: float | None = None,
-    limit: int = 50,
 ) -> dict[str, Any]:
-    """Search the Touring CarSelect stock (used, demo and new cars from Belgian dealers).
-
-    Args:
-        brand: e.g. "Kia", "Volkswagen", "MG", "Tesla".
-        model: e.g. "EV3", "ID.3", "MG4", "Model 3"; matched on the model name (spaces and dots ignored).
-        fuel: "elektrisch", "benzine", "diesel", "hybride", "lpg", "cng" or "waterstof".
-        price_min: minimum price in EUR incl. VAT.
-        price_max: maximum price in EUR incl. VAT.
-        year_min: minimum year of first registration.
-        year_max: maximum year of first registration.
-        km_max: maximum odometer reading.
-        postcode: Belgian 4-digit postcode; adds distance_km per car and sorts by it.
-        radius_km: only cars whose dealer is within this straight-line distance (needs postcode).
-        limit: maximum number of cars returned (default 50, max 500).
-    """
+    """Every matching car (deduplicated, sorted) plus metadata; the tools slice and group it."""
     if radius_km is not None and not postcode:
         raise ValueError("radius_km requires postcode")
     origin = None
@@ -178,7 +162,6 @@ async def search_cars(
         origin = geo.lookup(postcode)
         if origin is None:
             raise ValueError(f"unknown Belgian postcode {postcode!r}")
-    limit = max(1, min(int(limit), 500))
     fuels = fuel_ids(fuel)
 
     try:
@@ -235,11 +218,10 @@ async def search_cars(
 
     result: dict[str, Any] = {
         "count": len(out),
-        "returned": min(len(out), limit),
         "site_total": site_total,
         "pages_fetched": pages,
         "duplicates_collapsed": collapsed,
-        "cars": out[:limit],
+        "cars": out,
         "source": f"{site.site_url}/auto-kopen/",
     }
     if truncated:
@@ -250,6 +232,84 @@ async def search_cars(
         result["origin"] = {"postcode": postcode, "place": origin[0], "lat": origin[1], "lon": origin[2]}
         result["distance_note"] = "straight-line km between the centroids of the dealer's and the given postcode"
     return result
+
+
+@server.tool(annotations=READ_ONLY)
+async def search_cars(
+    brand: str | None = None,
+    model: str | None = None,
+    fuel: str | None = None,
+    price_min: int | None = None,
+    price_max: int | None = None,
+    year_min: int | None = None,
+    year_max: int | None = None,
+    km_max: int | None = None,
+    postcode: str | None = None,
+    radius_km: float | None = None,
+    limit: int = 50,
+) -> dict[str, Any]:
+    """Search the Touring CarSelect stock (used, demo and new cars from Belgian dealers).
+
+    Args:
+        brand: e.g. "Kia", "Volkswagen", "MG", "Tesla".
+        model: e.g. "EV3", "ID.3", "MG4", "Model 3"; matched on the model name (spaces and dots ignored).
+        fuel: "elektrisch", "benzine", "diesel", "hybride", "lpg", "cng" or "waterstof".
+        price_min: minimum price in EUR incl. VAT.
+        price_max: maximum price in EUR incl. VAT.
+        year_min: minimum year of first registration.
+        year_max: maximum year of first registration.
+        km_max: maximum odometer reading.
+        postcode: Belgian 4-digit postcode; adds distance_km per car and sorts by it.
+        radius_km: only cars whose dealer is within this straight-line distance (needs postcode).
+        limit: maximum number of cars returned (default 50, max 500).
+    """
+    limit = max(1, min(int(limit), 500))
+    result = await _find(brand, model, fuel, price_min, price_max, year_min, year_max, km_max, postcode, radius_km)
+    cars = result.pop("cars")
+    return {**result, "returned": min(len(cars), limit), "cars": cars[:limit]}
+
+
+@server.tool(annotations=READ_ONLY)
+async def list_dealers(
+    fuel: str | None = None,
+    brand: str | None = None,
+    price_max: int | None = None,
+    postcode: str | None = None,
+    radius_km: float | None = None,
+    limit: int = 100,
+) -> dict[str, Any]:
+    """Dealers that have matching cars on Touring CarSelect, with address, contact and car count.
+
+    Built from the stock (the dealer is on every car), so filter by fuel and/or brand to keep it fast.
+
+    Args:
+        fuel: e.g. "elektrisch" (see search_cars).
+        brand: e.g. "Kia".
+        price_max: maximum car price in EUR incl. VAT.
+        postcode: Belgian 4-digit postcode; adds distance_km and sorts by it (else by number of cars).
+        radius_km: only dealers within this straight-line distance (needs postcode).
+        limit: maximum number of dealers returned (default 100, max 500).
+    """
+    limit = max(1, min(int(limit), 500))
+    result = await _find(brand=brand, fuel=fuel, price_max=price_max, postcode=postcode, radius_km=radius_km)
+    dealers: dict[Any, dict[str, Any]] = {}
+    for c in result.pop("cars"):
+        d = dealers.get(c["dealer"]["id"])
+        if d is None:
+            d = dealers[c["dealer"]["id"]] = {**c["dealer"], "cars": 0, "cheapest_eur": None, "brands": []}
+            if "distance_km" in c:
+                d["distance_km"] = c["distance_km"]
+        d["cars"] += 1
+        if c["price_eur"] is not None and (d["cheapest_eur"] is None or c["price_eur"] < d["cheapest_eur"]):
+            d["cheapest_eur"] = c["price_eur"]
+        if c["brand"] and c["brand"] not in d["brands"]:
+            d["brands"].append(c["brand"])
+    out = list(dealers.values())
+    if postcode:
+        out.sort(key=lambda d: (d["distance_km"] is None, d["distance_km"] or 0, d["name"] or ""))
+    else:
+        out.sort(key=lambda d: (-d["cars"], d["name"] or ""))
+    return {**result, "count": len(out), "returned": min(len(out), limit), "dealers": out[:limit]}
 
 
 _ID_RX = re.compile(r"(?:vehicleid=|-)(\d{5,})(?:\D|$)|^\s*(\d{5,})\s*$", re.I)
