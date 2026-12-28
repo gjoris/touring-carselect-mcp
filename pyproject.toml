@@ -1,6 +1,6 @@
 [project]
 name = "touring-carselect-mcp"
-version = "0.1.0"
+version = "1.0.0"
 description = "Read-only MCP server for the Touring CarSelect used-car stock (Carflow Manager API)"
 readme = "README.md"
 requires-python = ">=3.12"
