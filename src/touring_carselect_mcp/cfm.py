@@ -16,9 +16,11 @@ executed.
 from __future__ import annotations
 
 import asyncio
+import hashlib
 import json
 import os
 import time
+from pathlib import Path
 from typing import Any
 from urllib.parse import quote
 
@@ -30,8 +32,13 @@ USER_AGENT = (
 )
 MIN_INTERVAL_S = max(1.0, float(os.environ.get("TCS_MIN_INTERVAL_S", "1.2")))
 CACHE_TTL_S = float(os.environ.get("TCS_CACHE_TTL_S", "900"))
+# How old a cached answer may be when the API fails (network error, 403/429, 5xx).
+STALE_MAX_S = float(os.environ.get("TCS_STALE_MAX_S", "86400"))
 MAX_BYTES = 20 * 1024 * 1024  # a stock page of 100 cars is ~1.3 MB
 MAX_CACHE_ENTRIES = 500
+
+
+_DEFAULT = object()
 
 
 class CfmError(RuntimeError):
@@ -40,6 +47,52 @@ class CfmError(RuntimeError):
 
 class NotFound(CfmError):
     pass
+
+
+def default_cache_dir() -> Path | None:
+    """TCS_CACHE_DIR (empty or "off" disables), else $XDG_CACHE_HOME or ~/.cache, + /touring-carselect-mcp."""
+    env = os.environ.get("TCS_CACHE_DIR")
+    if env is not None:
+        return None if env.strip().lower() in ("", "off", "0", "none") else Path(env).expanduser()
+    base = os.environ.get("XDG_CACHE_HOME") or str(Path.home() / ".cache")
+    return Path(base) / "touring-carselect-mcp"
+
+
+class DiskCache:
+    """JSON answers on disk, read back with json.loads only."""
+
+    def __init__(self, root: Path) -> None:
+        self.root = root
+
+    def _path(self, key: str) -> Path:
+        return self.root / (hashlib.sha256(key.encode()).hexdigest() + ".json")
+
+    def get(self, key: str) -> tuple[float, Any] | None:
+        try:
+            data = json.loads(self._path(key).read_text("utf-8"))
+        except (OSError, ValueError):
+            return None
+        if not isinstance(data, dict) or data.get("key") != key or not isinstance(data.get("t"), (int, float)):
+            return None
+        return float(data["t"]), data.get("value")
+
+    def put(self, key: str, value: Any, now: float) -> None:
+        try:
+            self.root.mkdir(parents=True, exist_ok=True)
+            path = self._path(key)
+            tmp = path.with_suffix(".tmp")
+            tmp.write_text(json.dumps({"key": key, "t": now, "value": value}), "utf-8")
+            tmp.replace(path)
+        except OSError:
+            pass  # a cache that cannot be written is not an error
+
+    def prune(self, max_age_s: float, now: float) -> None:
+        for f in self.root.glob("*.json"):  # a missing directory yields nothing
+            try:
+                if now - f.stat().st_mtime > max_age_s:
+                    f.unlink()
+            except OSError:
+                pass
 
 
 def _query(params: dict[str, Any] | None) -> str:
@@ -69,6 +122,7 @@ class CfmClient:
         api_base: str,
         culture: str = "nl-BE",
         transport: httpx.AsyncBaseTransport | None = None,
+        cache_dir: Path | str | None | object = _DEFAULT,
     ) -> None:
         self.api_base = api_base.rstrip("/")
         self.culture = culture
@@ -77,6 +131,10 @@ class CfmClient:
         self._lock = asyncio.Lock()
         self._last = 0.0
         self._cache: dict[str, tuple[float, Any]] = {}
+        root = default_cache_dir() if cache_dir is _DEFAULT else cache_dir
+        self.disk = DiskCache(Path(root)) if root else None  # type: ignore[arg-type]
+        if self.disk:
+            self.disk.prune(STALE_MAX_S, time.time())
 
     def _get_client(self) -> httpx.AsyncClient:
         if self._client is None:
@@ -92,13 +150,21 @@ class CfmClient:
             )
         return self._client
 
-    def _remember(self, key: str, value: Any) -> None:
+    def _remember(self, key: str, hit: tuple[float, Any]) -> None:
         if key not in self._cache and len(self._cache) >= MAX_CACHE_ENTRIES:
             self._cache.pop(next(iter(self._cache)))
-        self._cache[key] = (time.time(), value)
+        self._cache[key] = hit
+
+    def _lookup(self, key: str) -> tuple[float, Any] | None:
+        hit = self._cache.get(key)
+        if hit is None and self.disk:
+            hit = self.disk.get(key)
+            if hit:
+                self._remember(key, hit)
+        return hit
 
     def _fresh(self, key: str) -> Any:
-        hit = self._cache.get(key)
+        hit = self._lookup(key)
         if hit and time.time() - hit[0] < CACHE_TTL_S:
             return hit[1]
         return None
@@ -111,8 +177,18 @@ class CfmClient:
         async with self._lock:
             if (hit := self._fresh(key)) is not None:
                 return hit
-            value = await self._download(url, headers or {})
-            self._remember(key, value)
+            try:
+                value = await self._download(url, headers or {})
+            except CfmError:
+                stale = self._lookup(key)
+                if stale and time.time() - stale[0] < STALE_MAX_S:
+                    return stale[1]
+                raise
+            if not _exceptions(value):  # error answers (e.g. "not found") are never cached
+                now = time.time()
+                self._remember(key, (now, value))
+                if self.disk:
+                    self.disk.put(key, value, now)
             return value
 
     async def _download(self, url: str, headers: dict[str, str]) -> Any:
