@@ -126,6 +126,10 @@ Filter-{function_code}: {"FuelTypeIds":["3"],"BrandIds":["78"],"PriceTo":"35001"
 
 ## Development
 
+See [CONTRIBUTING.md](CONTRIBUTING.md) for the workflow: test first (BDD scenarios in
+`tests/features`, unit tests next to them), 100% line and branch coverage enforced, Conventional
+Commits, and the release process. Changes are listed in [CHANGELOG.md](CHANGELOG.md).
+
 ```bash
 uv run pytest                          # unit + BDD tests on saved fixtures, 100% coverage gate
 uv run python scripts/smoke_stdio.py   # live test over stdio (hits the API)
