@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 import math
+import re
+import unicodedata
 from functools import lru_cache
 from importlib import resources
 
@@ -31,6 +33,30 @@ def lookup(postcode: str | int) -> tuple[str, float, float] | None:
             if hit:
                 return hit
     return None
+
+
+# Names the dealers use that differ from the GeoNames place name.
+_PLACE_ALIASES = {"brussel": "1000", "brussels": "1000", "bruxelles": "1000"}
+
+
+@lru_cache(maxsize=1)
+def _places() -> dict[str, str]:
+    out: dict[str, str] = {}
+    for pc, (place, _, _) in sorted(postcodes().items()):
+        out.setdefault(_norm(place), pc)
+    return out
+
+
+def _norm(s: str) -> str:
+    t = unicodedata.normalize("NFKD", s).encode("ascii", "ignore").decode().lower()
+    return " ".join(re.sub(r"[^a-z0-9]+", " ", t).split())
+
+
+def lookup_place(name: str | None) -> tuple[str, float, float] | None:
+    """Coordinates of a place by name (first postcode with that name)."""
+    key = _norm(name or "")
+    pc = _PLACE_ALIASES.get(key) or _places().get(key)
+    return postcodes()[pc] if pc else None
 
 
 def haversine_km(lat1: float, lon1: float, lat2: float, lon2: float) -> float:

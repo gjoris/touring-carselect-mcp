@@ -70,15 +70,24 @@ def reserved(v: dict[str, Any]) -> bool | None:
     return None
 
 
+def _postcode_and_town(zip_: Any, town: Any) -> tuple[str | None, str | None]:
+    """Some branches have the town in the postcode field and the postcode in the town field."""
+    z, t = _str(zip_), _str(town)
+    if z and not re.fullmatch(r"\d{4}", z) and t and re.fullmatch(r"\d{4}", t):
+        z, t = t, z
+    return z, t
+
+
 def dealer(v: dict[str, Any]) -> dict[str, Any]:
     street = " ".join(x for x in (_str(v.get("BranchAddressStreet")), _str(v.get("BranchAddressNumber"))) if x)
+    postcode, city = _postcode_and_town(v.get("BranchAddressZip"), v.get("BranchAddressTown"))
     return {
         "id": v.get("BranchId"),
         "name": _str(v.get("BranchName")),
         "group": _str(v.get("LocationGroupName")),
         "street": street or None,
-        "postcode": _str(v.get("BranchAddressZip")),
-        "city": _str(v.get("BranchAddressTown")),
+        "postcode": postcode,
+        "city": city,
         "phone": _str(v.get("BranchPhone")),
         "email": _str(v.get("BranchEmail")),
     }
