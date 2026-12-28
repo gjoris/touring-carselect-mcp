@@ -118,6 +118,10 @@ Filter-{function_code}: {"FuelTypeIds":["3"],"BrandIds":["78"],"PriceTo":"35001"
   "batterijgezondheid" or "état de santé" (50–100%); boilerplate such as "State of
   Health-batterijrapport bij EV/PHEV" gives nothing. A battery warranty date ("GARANTIE OP
   BATTERIJ TOT 07/11/2030") is returned as `warranty_until` with the text.
+  For about half of the cheaper electric cars the capacity stays `null` (28 Dec 2026: 160 of
+  304 at most € 35,000), because the title gives it in another form ("120Ah", "Enyaq iV 60",
+  "Long Range") or not at all. The server never guesses it from the model; look the model and
+  year up in a specs source such as [ev-database.org](https://ev-database.org).
 
 - **Reservations.** Every car in the stock had `SalesStatus` 2 ("Te Koop") on 28 Dec 2026 and
   the site has no reservation plugin. Reserved and sold cars disappear from the stock, so
