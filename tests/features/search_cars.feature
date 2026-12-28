@@ -120,3 +120,14 @@ Feature: Search the Touring CarSelect stock
     Given car 1667052 is listed again as 1700003 with 99 km more
     When I search without filters
     Then I get 14 cars
+
+  Scenario: An identical car is returned once when only one listing has a VIN
+    Given car 1667052 is listed again as 1700005 without VIN on the copy
+    When I search without filters
+    Then I get 13 cars
+    And car 1667052 is also listed as 1700005
+
+  Scenario: Identical cars with different VINs stay apart
+    Given car 1667052 is listed again as 1700006 with another VIN
+    When I search without filters
+    Then I get 14 cars
