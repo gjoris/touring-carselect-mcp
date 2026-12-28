@@ -6,6 +6,10 @@ All notable changes are listed here. The format follows
 
 ## [Unreleased]
 
+## [1.0.0] - 2026-12-28
+
+First stable release.
+
 ### Added
 
 - `search_cars`: brand, model, fuel, price, year, km and postcode + radius filters over the
