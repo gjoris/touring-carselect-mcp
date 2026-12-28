@@ -94,6 +94,73 @@ def dealer(v: dict[str, Any]) -> dict[str, Any]:
     }
 
 
+# ---------------------------------------------------------------- battery
+
+_KWH = re.compile(r"(?<![\d.,])(\d{2,3}(?:[.,]\d{1,2})?)\s*kwh\b(?!\s*/)", re.I)
+_BATTERY_WORD = re.compile(r"batter|accu|capacit", re.I)
+_SOH_KEY = (
+    r"soh|state\s+of\s+health|batterijgezondheid|[ée]tat\s+de\s+sant[ée]|sant[ée]\s+de\s+la\s+batterie"
+    r"|battery\s+health|batterijconditie"
+)
+_PCT = r"(\d{2,3}(?:[.,]\d{1,2})?)\s*%"
+_SOH = [
+    re.compile(rf"(?:{_SOH_KEY})[^%\n]{{0,60}}?{_PCT}", re.I),
+    re.compile(rf"{_PCT}\s*\(?\s*(?:{_SOH_KEY})", re.I),
+]
+_BATTERY_WARRANTY = re.compile(
+    r"garantie[^\n]{0,40}?batter|batter[^\n]{0,25}?garantie|warranty[^\n]{0,25}?batter"
+    r"|batter[^\n]{0,25}?warranty|waarborg[^\n]{0,25}?batter",
+    re.I,
+)
+
+
+def _dec(s: str) -> int | float:
+    return _num(float(s.replace(",", "."))) or 0
+
+
+def _lines(v: dict[str, Any]) -> list[tuple[str, str]]:
+    out = [("title", t)] if (t := _str(v.get("Description"))) else []
+    return out + [("remarks", ln) for ln in text(v.get("Remarks")).splitlines()]
+
+
+def battery(v: dict[str, Any]) -> dict[str, Any]:
+    """Battery data from the API, else from the title or the dealer's remarks (with the matched text)."""
+    out: dict[str, Any] = {
+        "kwh": _num(v.get("BatteryCapacity")) or None,
+        "kwh_source": None,
+        "kwh_text": None,
+        "soh_pct": None,
+        "soh_text": None,
+        "warranty_until": None,
+        "warranty_text": None,
+        "range_km": _num(v.get("ElectricRange")),
+        "charging_kw": _num(v.get("ChargingPower")),
+    }
+    if out["kwh"]:
+        out["kwh_source"] = "api"
+    for src, line in _lines(v):
+        if not out["kwh"] and (src == "title" or _BATTERY_WORD.search(line)):
+            for m in _KWH.finditer(line):
+                kwh = _dec(m.group(1))
+                if 10 <= kwh <= 250:
+                    out.update(kwh=kwh, kwh_source=src, kwh_text=_snippet(line, m.start(), m.end(), 40))
+                    break
+        if out["soh_pct"] is None:
+            for rx in _SOH:
+                m = rx.search(line)
+                if m and 50 <= _dec(m.group(1)) <= 100:
+                    out.update(soh_pct=_dec(m.group(1)), soh_text=_snippet(line, m.start(), m.end(), 40))
+                    break
+        if out["warranty_text"] is None and (m := _BATTERY_WARRANTY.search(line)):
+            out["warranty_text"] = _snippet(line, m.start(), m.end(), 60)
+            rest = line[m.start() : m.end() + 60]
+            if d := re.search(r"\b(\d{1,2})/(\d{1,2})/(\d{4})\b", rest):
+                out["warranty_until"] = f"{d.group(3)}-{int(d.group(2)):02d}-{int(d.group(1)):02d}"
+            elif d := re.search(r"\b(\d{1,2})/(\d{4})\b", rest):
+                out["warranty_until"] = f"{d.group(2)}-{int(d.group(1)):02d}"
+    return out
+
+
 def car_url(v: dict[str, Any], site_url: str) -> str:
     seo = _str(v.get("SEOUrl"))
     if seo and seo.startswith("/"):
@@ -102,6 +169,7 @@ def car_url(v: dict[str, Any], site_url: str) -> str:
 
 
 def summarize(v: dict[str, Any], site_url: str) -> dict[str, Any]:
+    bat = battery(v)
     warranty = v.get("WarrantyNumberOfMonths") or v.get("Warranty")
     return {
         "id": v.get("Id"),
@@ -118,8 +186,10 @@ def summarize(v: dict[str, Any], site_url: str) -> dict[str, Any]:
         "power_kw": _num(v.get("Kw")),
         "price_eur": price(v),
         "vat_deductible": v.get("IsVatDeductable") if isinstance(v.get("IsVatDeductable"), bool) else None,
-        "battery_kwh": _num(v.get("BatteryCapacity")),
-        "range_km": _num(v.get("ElectricRange")),
+        "battery_kwh": bat["kwh"],
+        "battery_kwh_source": bat["kwh_source"],
+        "battery_soh_pct": bat["soh_pct"],
+        "range_km": bat["range_km"],
         "warranty_months": warranty if isinstance(warranty, int) and not isinstance(warranty, bool) else None,
         "status": _str(v.get("SalesStatusValue")),
         "reserved": reserved(v),
@@ -219,7 +289,7 @@ def detail(v: dict[str, Any], site_url: str) -> dict[str, Any]:
             "seats": _num(v.get("NumberOfPersons")),
             "co2_g_km": _num(v.get("Co2Emissions")),
             "towing_kg_braked": _num(v.get("TowingWeightWithBrakes")),
-            "charging_kw": _num(v.get("ChargingPower")),
+            "battery": battery(v),
             "car_pass_url": _str(v.get("CarPassHistoryReportUrl")),
             "test_drive": v.get("AvailableForTestDrive") if isinstance(v.get("AvailableForTestDrive"), bool) else None,
             "published": _date(v.get("CreatedDate")),
