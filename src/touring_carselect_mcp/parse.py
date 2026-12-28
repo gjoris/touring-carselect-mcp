@@ -13,6 +13,11 @@ from typing import Any
 
 CHARTER_URL = "https://carselect.touring.be/kwaliteitscharter/"
 MAX_REMARKS = 6000
+AVAILABILITY_NOTE = (
+    "Touring CarSelect only lists cars that are for sale (every car had status 2 \"Te Koop\" on "
+    "28 Dec 2026); reserved or sold cars disappear from the stock without a status. "
+    "Always call the dealer to confirm the car is still available."
+)
 CHARTER_NOTE = "Touring CarSelect quality charter: every car has at least 1 year of legal warranty"
 
 
@@ -192,6 +197,7 @@ def summarize(v: dict[str, Any], site_url: str) -> dict[str, Any]:
         "range_km": bat["range_km"],
         "warranty_months": warranty if isinstance(warranty, int) and not isinstance(warranty, bool) else None,
         "status": _str(v.get("SalesStatusValue")),
+        "sales_status_code": _num(v.get("SalesStatus")),
         "reserved": reserved(v),
         "dealer": dealer(v),
         "url": car_url(v, site_url),
@@ -295,6 +301,7 @@ def detail(v: dict[str, Any], site_url: str) -> dict[str, Any]:
             "published": _date(v.get("CreatedDate")),
             "modified": _date(v.get("ModifiedDate")),
             "warranty": warranty(v),
+            "availability_note": AVAILABILITY_NOTE,
             "equipment": eq,
             **equipment_flags(sources),
             "remarks": remarks or None,
