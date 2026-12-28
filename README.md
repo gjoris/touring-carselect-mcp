@@ -52,7 +52,9 @@ Settings (environment variables):
 | Variable | Default | Meaning |
 | --- | --- | --- |
 | `TCS_MIN_INTERVAL_S` | `1.2` | Seconds between requests (never below 1). |
-| `TCS_CACHE_TTL_S` | `900` | How long a cached answer counts as fresh. |
+| `TCS_CACHE_TTL_S` | `900` | How long a cached answer counts as fresh (memory and disk). |
+| `TCS_CACHE_DIR` | `$XDG_CACHE_HOME/touring-carselect-mcp` or `~/.cache/touring-carselect-mcp` | Disk cache; `off` or empty disables it. |
+| `TCS_STALE_MAX_S` | `86400` | Max age of a cached answer served when the API fails. |
 | `TCS_MAX_PAGES` | `40` | Max stock pages (100 cars each) per search. |
 | `TCS_API_BASE`, `TCS_SITE_URL`, `TCS_CULTURE`, `TCS_STOCK_FUNCTION`, `TCS_SEARCH_FUNCTION`, `TCS_DETAILS_FUNCTION` | Touring CarSelect | Point the client at another Carflow Manager site. |
 
@@ -76,7 +78,12 @@ Filter-{function_code}: {"FuelTypeIds":["3"],"BrandIds":["78"],"PriceTo":"35001"
 
 ## Politeness and safety
 
-- One request at a time, at least 1 s apart, cached in memory for 15 minutes.
+- One request at a time, at least 1 s apart.
+- Answers are cached in memory and on disk for 15 minutes, so a new MCP session does not read
+  the stock again. When the API fails (network error, 403/429, 5xx), a cached copy up to a day
+  old is served instead. Error answers such as "Vehicle Not Found!" are never cached. Files
+  older than a day are removed at start-up. The disk cache holds JSON and is only read back with
+  a JSON parser.
 - `robots.txt` of carselect.touring.be disallows `PageIndex=` on the *site*; this server never
   requests site pages with it. The API host has no `robots.txt`.
 - Downloaded content is untrusted. It is only parsed as JSON; HTML in dealer text is reduced to
