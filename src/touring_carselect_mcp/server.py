@@ -335,12 +335,12 @@ async def get_car(car: str) -> dict[str, Any]:
     try:
         data = await client.run_data(site.details_function, {"vehicleid": vid})
     except NotFound:
-        raise ValueError(f"car {vid} not found: probably sold or withdrawn") from None
+        raise ValueError(f"car {vid} not found: probably sold or reserved; ask the dealer") from None
     except CfmError as e:
         raise ValueError(str(e)) from None
     v = data.get("Vehicle")
     if not isinstance(v, dict) or v.get("Id") != vid:
-        raise ValueError(f"car {vid} not found: probably sold or withdrawn")
+        raise ValueError(f"car {vid} not found: probably sold or reserved; ask the dealer")
     return parse.detail(v, site.site_url)
 
 
