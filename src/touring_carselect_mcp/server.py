@@ -125,6 +125,15 @@ async def fetch_stock(flt: dict[str, Any]) -> tuple[list[dict[str, Any]], int, i
             return vehicles, total, page, True
 
 
+def duplicate_key(v: dict[str, Any], c: dict[str, Any]) -> tuple[Any, ...]:
+    """Same VIN, or (without VIN) the same dealer, title, km, first registration and price."""
+    vin = re.sub(r"[^A-Z0-9]", "", str(v.get("ChassisNumber") or "").upper())
+    if len(vin) >= 11:
+        return ("vin", vin)
+    return ("car", v.get("BranchId"), parse.norm(f"{c['brand']} {c['model']} {c['version']}"),
+            c["km"], c["first_registration"], c["price_eur"])
+
+
 def _within(value: Any, lo: int | None, hi: int | None) -> bool:
     if lo is None and hi is None:
         return True
@@ -185,6 +194,8 @@ async def search_cars(
         raise ValueError(str(e)) from None
 
     seen: set[Any] = set()
+    first: dict[tuple[Any, ...], dict[str, Any]] = {}
+    collapsed = 0
     out: list[dict[str, Any]] = []
     for v in vehicles:
         if v.get("Id") in seen:
@@ -209,6 +220,12 @@ async def search_cars(
             c["distance_km"] = round(geo.haversine_km(origin[1], origin[2], loc[1], loc[2]), 1) if loc else None
             if radius_km is not None and (c["distance_km"] is None or c["distance_km"] > radius_km):
                 continue
+        key = duplicate_key(v, c)
+        if key in first:
+            first[key].setdefault("also_listed_as", []).append(c["id"])
+            collapsed += 1
+            continue
+        first[key] = c
         out.append(c)
 
     if origin:
@@ -221,6 +238,7 @@ async def search_cars(
         "returned": min(len(out), limit),
         "site_total": site_total,
         "pages_fetched": pages,
+        "duplicates_collapsed": collapsed,
         "cars": out[:limit],
         "source": f"{site.site_url}/auto-kopen/",
     }
