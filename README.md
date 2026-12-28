@@ -21,6 +21,7 @@ ever executed.
 | Tool | What it does |
 | --- | --- |
 | `search_cars` | Filters: `brand`, `model`, `fuel` (`elektrisch`, `benzine`, `diesel`, `hybride`, `lpg`, `cng`, `waterstof`), `price_min`/`price_max`, `year_min`/`year_max`, `km_max`, `postcode` + `radius_km`, `limit`. Returns price, first registration, km, power, battery kWh (with its source) and state of health, range, warranty months, sales status, dealer and `distance_km`, plus the details URL. |
+| `list_dealers` | Dealers with matching cars (filters: `fuel`, `brand`, `price_max`, `postcode` + `radius_km`): name, dealer group, address, phone, e-mail, number of cars, cheapest price, brands and `distance_km`. Built from the stock, so filter by fuel or brand. |
 | `get_car` | One car by id (`1664726`) or details URL: equipment by category, flags `heat_pump`, `tow_hitch`, `camera_360` (`true`/`false`/`null`) with the lines that triggered them, battery (capacity, state of health, battery warranty, range, charging power, each with the text it came from), the dealer's remarks as plain text, warranty, VIN, Car-Pass link, accident-free flag, dealer address, phone and e-mail. |
 
 Fuel, brand, price, year and km go to the site's own filters; model and radius are applied
