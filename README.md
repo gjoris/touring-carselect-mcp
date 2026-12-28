@@ -20,8 +20,8 @@ ever executed.
 
 | Tool | What it does |
 | --- | --- |
-| `search_cars` | Filters: `brand`, `model`, `fuel` (`elektrisch`, `benzine`, `diesel`, `hybride`, `lpg`, `cng`, `waterstof`), `price_min`/`price_max`, `year_min`/`year_max`, `km_max`, `postcode` + `radius_km`, `limit`. Returns price, first registration, km, power, battery kWh and range (when the dealer filled them in), warranty months, sales status, dealer and `distance_km`, plus the details URL. |
-| `get_car` | One car by id (`1664726`) or details URL: equipment by category, flags `heat_pump`, `tow_hitch`, `camera_360` (`true`/`false`/`null`) with the lines that triggered them, the dealer's remarks as plain text, warranty, VIN, Car-Pass link, accident-free flag, dealer address, phone and e-mail. |
+| `search_cars` | Filters: `brand`, `model`, `fuel` (`elektrisch`, `benzine`, `diesel`, `hybride`, `lpg`, `cng`, `waterstof`), `price_min`/`price_max`, `year_min`/`year_max`, `km_max`, `postcode` + `radius_km`, `limit`. Returns price, first registration, km, power, battery kWh (with its source) and state of health, range, warranty months, sales status, dealer and `distance_km`, plus the details URL. |
+| `get_car` | One car by id (`1664726`) or details URL: equipment by category, flags `heat_pump`, `tow_hitch`, `camera_360` (`true`/`false`/`null`) with the lines that triggered them, battery (capacity, state of health, battery warranty, range, charging power, each with the text it came from), the dealer's remarks as plain text, warranty, VIN, Car-Pass link, accident-free flag, dealer address, phone and e-mail. |
 
 Fuel, brand, price, year and km go to the site's own filters; model and radius are applied
 locally. Every filter is also re-checked locally.
@@ -94,6 +94,15 @@ Filter-{function_code}: {"FuelTypeIds":["3"],"BrandIds":["78"],"PriceTo":"35001"
   chaleur"), and `null` when nothing mentions it: "not listed", not "not present". Each piece of
   evidence has its `source` (`option`, `title`, `remarks`) and a text snippet. Remarks are often
   dealer boilerplate in two languages, so read the evidence.
+
+- **Battery data.** `BatteryCapacity` is empty for about three quarters of the electric cars.
+  `battery_kwh` then comes from the title ("BEV 58kWh") or from a remarks line about the battery
+  ("Batterijcapaciteit: 61 kWh"); consumption such as "kWh/100 km" and values outside 10–250 kWh
+  are ignored. `battery_kwh_source` says which (`api`, `title`, `remarks`). The state of health
+  is only taken from a remarks line with a percentage near "SOH", "State of Health",
+  "batterijgezondheid" or "état de santé" (50–100%); boilerplate such as "State of
+  Health-batterijrapport bij EV/PHEV" gives nothing. A battery warranty date ("GARANTIE OP
+  BATTERIJ TOT 07/11/2030") is returned as `warranty_until` with the text.
 
 ## Development
 
