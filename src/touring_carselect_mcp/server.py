@@ -205,7 +205,7 @@ async def search_cars(
         if not _within(c["km"], None, km_max):
             continue
         if origin:
-            loc = geo.lookup(c["dealer"]["postcode"] or "")
+            loc = geo.lookup(c["dealer"]["postcode"] or "") or geo.lookup_place(c["dealer"]["city"])
             c["distance_km"] = round(geo.haversine_km(origin[1], origin[2], loc[1], loc[2]), 1) if loc else None
             if radius_km is not None and (c["distance_km"] is None or c["distance_km"] > radius_km):
                 continue
