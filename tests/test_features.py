@@ -41,7 +41,7 @@ def diesel(api):
 @given(parsers.parse("the stock is copied to {n:d} cars"))
 def copied(api, n):
     base = api.vehicles
-    api.vehicles = [clone(base[i % len(base)], 2_000_000 + i) for i in range(n)]
+    api.vehicles = [clone(base[i % len(base)], 2_000_000 + i, ChassisNumber=f"TESTVIN{i:010d}") for i in range(n)]
 
 
 @given(parsers.parse("car {i:d} repeats car {j:d}"))
