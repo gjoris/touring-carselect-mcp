@@ -29,8 +29,9 @@ Fuel, brand, price, year and km go to the site's own filters; model and radius a
 locally. Every filter is also re-checked locally.
 
 Some cars are listed twice, at the same or another branch of a dealer group. A search returns
-them once, with the other ids in `also_listed_as` (same VIN, or without VIN the same dealer,
-title, km, first registration and price); `duplicates_collapsed` counts them.
+them once, with the other ids in `also_listed_as`: same VIN, or the same dealer, title, km,
+first registration and price while the VINs don't contradict each other (often only one of
+the two listings has a VIN). `duplicates_collapsed` counts them.
 
 Example: electric cars of at most € 35,000 within 50 km of 2800 Mechelen. A search over all
 electric cars (~1,600 on 28 Dec 2026) takes 16 requests and about 40 s.
