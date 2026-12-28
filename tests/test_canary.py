@@ -88,3 +88,16 @@ def test_main_exit_code(monkeypatch, capsys):
     monkeypatch.setattr(canary, "check", bad)
     assert canary.main() == 1
     assert "broken" in capsys.readouterr().out
+
+
+def test_site_pages_network_error():
+    def handler(req):
+        raise httpx.ConnectError("down")
+
+    assert any("down" in p for p in check(FakeApi(), httpx.MockTransport(handler)))
+
+
+def test_details_for_another_car():
+    api = FakeApi()
+    api.details[1664726] = copy.deepcopy(api.details[1662211])
+    assert any("no Body.Data.Vehicle" in p for p in check(api, pages()))
