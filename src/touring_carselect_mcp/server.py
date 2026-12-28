@@ -67,9 +67,14 @@ def fuel_ids(fuel: str | None) -> list[int] | None:
 _BRAND_RX = re.compile(r'<li\s+title="([^"]+)"[^>]*>\s*<input[^>]*\bvalue="(\d+)"[^>]*\bname="BrandIds"', re.I)
 
 
+def parse_brands(body: str) -> dict[str, int]:
+    """Brand name -> id from the BrandIds checkboxes of the rendered search plugin."""
+    return {parse.norm(html.unescape(name)): int(i) for name, i in _BRAND_RX.findall(body)}
+
+
 async def brand_ids() -> dict[str, int]:
     env = await client.run(site.search_function)
-    return {parse.norm(html.unescape(name)): int(i) for name, i in _BRAND_RX.findall(env["Body"])}
+    return parse_brands(env["Body"])
 
 
 def model_matches(query: str, model: str | None, version: str | None) -> bool:
