@@ -130,13 +130,47 @@ async def fetch_stock(flt: dict[str, Any]) -> tuple[list[dict[str, Any]], int, i
             return vehicles, total, page, True
 
 
-def duplicate_key(v: dict[str, Any], c: dict[str, Any]) -> tuple[Any, ...]:
-    """Same VIN, or (without VIN) the same dealer, title, km, first registration and price."""
+def _vin(v: dict[str, Any]) -> str | None:
     vin = re.sub(r"[^A-Z0-9]", "", str(v.get("ChassisNumber") or "").upper())
-    if len(vin) >= 11:
-        return ("vin", vin)
-    return ("car", v.get("BranchId"), parse.norm(f"{c['brand']} {c['model']} {c['version']}"),
+    return vin if len(vin) >= 11 else None
+
+
+def car_key(v: dict[str, Any], c: dict[str, Any]) -> tuple[Any, ...]:
+    """The same dealer, title, km, first registration and price."""
+    return (v.get("BranchId"), parse.norm(f"{c['brand']} {c['model']} {c['version']}"),
             c["km"], c["first_registration"], c["price_eur"])
+
+
+class Duplicates:
+    """Same VIN, or the same car key while the VINs do not contradict each other."""
+
+    def __init__(self) -> None:
+        self.by_vin: dict[str, dict[str, Any]] = {}
+        self.by_key: dict[tuple[Any, ...], tuple[str | None, dict[str, Any]]] = {}
+        self.collapsed = 0
+
+    def first_of(self, v: dict[str, Any], c: dict[str, Any]) -> dict[str, Any] | None:
+        vin, key = _vin(v), car_key(v, c)
+        if vin and vin in self.by_vin:
+            return self.by_vin[vin]
+        if key in self.by_key:
+            other_vin, other = self.by_key[key]
+            if not vin or not other_vin:
+                return other
+        return None
+
+    def add(self, v: dict[str, Any], c: dict[str, Any]) -> bool:
+        """Remember c; False when it duplicates an earlier car (which then lists its id)."""
+        first = self.first_of(v, c)
+        if first is not None:
+            first.setdefault("also_listed_as", []).append(c["id"])
+            self.collapsed += 1
+            return False
+        vin = _vin(v)
+        if vin:
+            self.by_vin[vin] = c
+        self.by_key.setdefault(car_key(v, c), (vin, c))
+        return True
 
 
 def _within(value: Any, lo: int | None, hi: int | None) -> bool:
@@ -182,8 +216,7 @@ async def _find(
         raise ValueError(str(e)) from None
 
     seen: set[Any] = set()
-    first: dict[tuple[Any, ...], dict[str, Any]] = {}
-    collapsed = 0
+    dups = Duplicates()
     out: list[dict[str, Any]] = []
     for v in vehicles:
         if v.get("Id") in seen:
@@ -208,13 +241,8 @@ async def _find(
             c["distance_km"] = round(geo.haversine_km(origin[1], origin[2], loc[1], loc[2]), 1) if loc else None
             if radius_km is not None and (c["distance_km"] is None or c["distance_km"] > radius_km):
                 continue
-        key = duplicate_key(v, c)
-        if key in first:
-            first[key].setdefault("also_listed_as", []).append(c["id"])
-            collapsed += 1
-            continue
-        first[key] = c
-        out.append(c)
+        if dups.add(v, c):
+            out.append(c)
 
     if origin:
         out.sort(key=lambda c: (c["distance_km"] is None, c["distance_km"] or 0, c["price_eur"] or 0))
@@ -225,7 +253,7 @@ async def _find(
         "count": len(out),
         "site_total": site_total,
         "pages_fetched": pages,
-        "duplicates_collapsed": collapsed,
+        "duplicates_collapsed": dups.collapsed,
         "cars": out,
         "source": f"{site.site_url}/auto-kopen/",
     }
