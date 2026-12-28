@@ -1,6 +1,7 @@
 # touring-carselect-mcp
 
 [![tests](https://github.com/gjoris/touring-carselect-mcp/actions/workflows/tests.yml/badge.svg?branch=main)](https://github.com/gjoris/touring-carselect-mcp/actions/workflows/tests.yml?query=branch%3Amain)
+[![live canary](https://github.com/gjoris/touring-carselect-mcp/actions/workflows/canary.yml/badge.svg)](https://github.com/gjoris/touring-carselect-mcp/actions/workflows/canary.yml)
 [![coverage](https://img.shields.io/badge/coverage-100%25%20lines%20%2B%20branches-brightgreen)](https://github.com/gjoris/touring-carselect-mcp/blob/main/pyproject.toml)
 [![release](https://img.shields.io/github/v/release/gjoris/touring-carselect-mcp)](https://github.com/gjoris/touring-carselect-mcp/releases/latest)
 [![python](https://img.shields.io/badge/python-%E2%89%A53.12-blue)](https://github.com/gjoris/touring-carselect-mcp/blob/main/pyproject.toml)
@@ -92,7 +93,8 @@ Filter-{function_code}: {"FuelTypeIds":["3"],"BrandIds":["78"],"PriceTo":"35001"
 
 ## What is fragile
 
-- **Function codes** come from the public pages and may change when the site is rebuilt.
+- **Function codes** come from the public pages and may change when the site is rebuilt. The
+  weekly canary catches that.
 - **Distance** is computed locally between postcode centroids. The site's own postal-code filter
   is not used: on 28 Dec 2026 it returned SOCO cars more than 100 km away and missed 24 cars
   within 50 km of a test postcode.
@@ -127,7 +129,14 @@ Filter-{function_code}: {"FuelTypeIds":["3"],"BrandIds":["78"],"PriceTo":"35001"
 ```bash
 uv run pytest                          # unit + BDD tests on saved fixtures, 100% coverage gate
 uv run python scripts/smoke_stdio.py   # live test over stdio (hits the API)
+uv run python scripts/canary.py        # live structure check, independent of the stock
 ```
+
+GitHub Actions runs the tests on every push and pull request. Every Monday it also runs the
+canary: it checks that the list and details pages still carry the three function codes, that the
+stock and details plugins still answer with the fields the parser reads, and that the search
+plugin still lists the brands. On failure it opens an issue "Live canary failed" (or comments on
+the open one).
 
 ## Licence and data
 
