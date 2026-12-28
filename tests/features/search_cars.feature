@@ -8,7 +8,7 @@ Feature: Search the Touring CarSelect stock
 
   Scenario: Electric cars within 50 km of Mechelen, nearest first
     When I search with fuel "elektrisch", postcode "2800" and radius 50 km
-    Then I get 7 cars
+    Then I get 8 cars
     And the first car is 1662704 at 0.0 km from "Mechelen"
     And every car has a distance of at most 50 km
     And the API was asked for fuel ids "3"
@@ -16,7 +16,7 @@ Feature: Search the Touring CarSelect stock
   Scenario: A budget is applied by the site and re-checked locally
     Given the site ignores the filters
     When I search with fuel "elektrisch", price at most 35000, postcode "2800" and radius 50 km
-    Then I get 5 cars
+    Then I get 6 cars
     And every car costs at most 35000 euro
 
   Scenario: Price bounds are widened by one euro for the site's strict filter
@@ -94,3 +94,7 @@ Feature: Search the Touring CarSelect stock
     Given car 2 repeats car 1
     When I search without filters
     Then I get 12 cars
+
+  Scenario: A dealer with postcode and town swapped still gets a distance
+    When I search with fuel "elektrisch", postcode "2800" and radius 50 km
+    Then car 1645153 is in the results at 21.5 km

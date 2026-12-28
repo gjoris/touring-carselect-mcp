@@ -23,3 +23,11 @@ def test_fallback_walks_down_several_codes():
     # 2899 is not a postcode; the nearest lower one in the 28xx range is 2890
     assert "2899" not in geo.postcodes()
     assert geo.lookup("2899") == geo.lookup("2890")
+
+
+def test_place_lookup_by_name():
+    assert geo.lookup_place("Mechelen") == geo.lookup("2800")
+    assert geo.lookup_place("Brussel") == geo.lookup("1000")
+    assert geo.lookup_place("brussels") == geo.lookup("1000")
+    assert geo.lookup_place("Nergensdorp") is None
+    assert geo.lookup_place(None) is None
