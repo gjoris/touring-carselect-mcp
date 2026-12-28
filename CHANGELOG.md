@@ -23,6 +23,10 @@ All notable changes are listed here. The format follows
 - `sales_status_code` and an `availability_note` in `get_car` (#8).
 - Contributing guide, changelog and a tag-driven release workflow (#9).
 
+### Notes
+
+- Battery capacity is not guessed from the model; the README describes the limit (#21).
+
 ### Fixed
 
 - Dealers with postcode and town swapped get a distance again (#3).
