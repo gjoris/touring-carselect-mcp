@@ -1,0 +1,132 @@
+{
+ "Version": 1,
+ "Exceptions": null,
+ "Body": {
+  "Exceptions": null,
+  "Data": {
+   "ViewData": {
+    "FuelTypeFilterValue": "Elektrisch",
+    "PagerData": {
+     "CurrentPage": 1,
+     "RecordsCount": 1601,
+     "RecordsPerPage": 45,
+     "ActionURL": "/v1/Functions/ab86ecba-0bde-48ae-90bf-79067beb3e61/run/data/culture/nl-BE?&offset={0}"
+    },
+    "SortingOptions": [
+     {
+      "Value": 1,
+      "Text": "Prijs oplopend",
+      "Selected": false
+     },
+     {
+      "Value": 2,
+      "Text": "Prijs aflopend",
+      "Selected": false
+     },
+     {
+      "Value": 3,
+      "Text": "Kilometerstand oplopend",
+      "Selected": false
+     },
+     {
+      "Value": 4,
+      "Text": "Kilometerstand aflopend",
+      "Selected": false
+     },
+     {
+      "Value": 9,
+      "Text": "Merk & Model oplopend",
+      "Selected": false
+     },
+     {
+      "Value": 10,
+      "Text": "Merk & Model aflopend",
+      "Selected": false
+     },
+     {
+      "Value": 13,
+      "Text": "Vermogen oplopend",
+      "Selected": false
+     },
+     {
+      "Value": 14,
+      "Text": "Vermogen aflopend",
+      "Selected": false
+     },
+     {
+      "Value": 15,
+      "Text": "Datum aangemaakt oplopend",
+      "Selected": false
+     },
+     {
+      "Value": 16,
+      "Text": "Datum aangemaakt aflopend",
+      "Selected": false
+     },
+     {
+      "Value": 20,
+      "Text": "Datum van eerste inschrijving oplopend",
+      "Selected": false
+     },
+     {
+      "Value": 21,
+      "Text": "Datum van eerste inschrijving aflopend",
+      "Selected": false
+     },
+     {
+      "Value": 33,
+      "Text": "Standaard weergavevolgorde",
+      "Selected": true
+     }
+    ],
+    "DetailsUrl": "/detail/",
+    "ReservationUrl": null,
+    "CarComparerUrl": "/vergelijk/",
+    "CarComparerButtonText": "Vergelijk",
+    "ImageFormat": "LD",
+    "NumberOfImages": 3,
+    "VehiclesCount": 1601,
+    "UseCustomLocation": false,
+    "CustomPlaceholderImageUrl": "https://touringcarselectcdn.azureedge.net/resources/Images/no-imageXD.jpg",
+    "PriceFormat": "N0",
+    "FinanceFormat": "N2",
+    "Culture": "nl-BE",
+    "LastModified": 2,
+    "LastModificationMaxDays": 60,
+    "TimeUnits": {
+     "Seconds": "Seconden",
+     "Second": "Seconde",
+     "Minutes": "Minuten",
+     "Minute": "Minuut",
+     "Hours": "Uren",
+     "Hour": "Uur",
+     "Days": "Dagen",
+     "Day": "Dag"
+    },
+    "UseCustomCarPassImage": false,
+    "IsFinancingEnabled": true,
+    "DefaultCarPassImage": "https://touringcarselectcdn.azureedge.net/resources/Images/CarPassHD.png"
+   },
+   "Vehicles": [],
+   "Culture": "nl-BE",
+   "FunctionCode": "ab86ecba-0bde-48ae-90bf-79067beb3e61",
+   "PageIndex": 1,
+   "ItemsPerPage": 45,
+   "ItemsPerRow": 3,
+   "Template": null,
+   "ImageFormat": "LD",
+   "PriceFormat": "N0",
+   "VehiclesCount": 1601,
+   "SearchFunctionCode": "ff475b0f-f540-480c-8fb2-580f5f097f00",
+   "CarDetailsFunctionCode": null,
+   "SEOFilterAdditionalInformation": [],
+   "MaxNumberOfVehiclesToCompare": 5,
+   "SaveVehiclesToCompareInLocalStorage": true,
+   "CarCompareFunctionCode": "fa391fd3-8d57-4acb-869a-b96f488222f3",
+   "SEOMetaTitle": "",
+   "SEOMetaDescription": ""
+  }
+ },
+ "Data": null,
+ "TypeId": "2d932f29-734e-4ce0-919e-d60c0d2baff9"
+}
