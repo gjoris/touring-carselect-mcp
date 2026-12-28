@@ -116,6 +116,12 @@ Filter-{function_code}: {"FuelTypeIds":["3"],"BrandIds":["78"],"PriceTo":"35001"
   Health-batterijrapport bij EV/PHEV" gives nothing. A battery warranty date ("GARANTIE OP
   BATTERIJ TOT 07/11/2030") is returned as `warranty_until` with the text.
 
+- **Reservations.** Every car in the stock had `SalesStatus` 2 ("Te Koop") on 28 Dec 2026 and
+  the site has no reservation plugin. Reserved and sold cars disappear from the stock, so
+  `reserved: false` only means "listed as for sale". `get_car` returns `sales_status_code` and an
+  `availability_note`; a car that is gone is reported as "not found: probably sold or reserved".
+  Call the dealer before you go.
+
 ## Development
 
 ```bash
