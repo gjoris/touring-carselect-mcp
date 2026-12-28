@@ -357,3 +357,15 @@ def sales_status(ctx, status, code):
 @then("the availability note says to call the dealer")
 def availability_note(ctx):
     assert "call the dealer" in ctx["car"]["availability_note"]
+
+
+@given(parsers.parse("car {vid:d} is listed again as {new:d} without VIN on the copy"))
+def again_vin_on_one(api, vid, new):
+    v = next(v for v in api.vehicles if v["Id"] == vid)
+    api.vehicles.append(clone(v, new, ChassisNumber=None))
+
+
+@given(parsers.parse("car {vid:d} is listed again as {new:d} with another VIN"))
+def again_other_vin(api, vid, new):
+    v = next(v for v in api.vehicles if v["Id"] == vid)
+    api.vehicles.append(clone(v, new, ChassisNumber="WVWZZZ1KZ9W000001"))
